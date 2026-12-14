@@ -321,7 +321,7 @@ async function loadReqs(){const s=await getDocs(collection(db,"requests"));S.req
 async function loadUsers(){const s=await getDocs(collection(db,"users"));S.users=s.docs.map(d=>({id:d.id,...d.data()}));try{await loadReqs()}catch(x){console.error(x)}render()}
 
 /* ---------- සාරාංශ වගු ---------- */
-function tables(){if(S.tab=="reg")return regTables();if(S.tab=="sum")return stables();if(S.tab=="ur")return utables();
+function tables(){if(S.tab=="grd")return gtables();if(S.tab=="reg")return regTables();if(S.tab=="sum")return stables();if(S.tab=="ur")return utables();
  const cur=S.role=="admin"?S.cls:S.cid,T=[];
  if(cur=="all"){
   const by={};S.docs.forEach(x=>(by[x.classId]=by[x.classId]||[]).push(x));
@@ -500,7 +500,7 @@ const cord=(a,b)=>parseInt(a)-parseInt(b)||(a<b?-1:a>b?1:0);
 const ucl=()=>[...new Set(S.ur.map(x=>x.classId))].sort(cord);
 const uro=()=>S.ur.filter(x=>x.classId==S.ucls);
 const ucnt=()=>`සිසුන් ${uro().length} · නොපැමිණි <b>${S.uabs.size}</b> · පැමිණි <b>${uro().length-S.uabs.size}</b>`;
-const tabsFor=()=>S.role=="admin"?[["rep","සාරාංශ"],["sum","සිසු සාරාංශ"],["par","දෙමාපිය වාර්තා"],["reg","ලේඛනය"],["ur","ඒකක සාරාංශ"],["usr","ගුරුවරු"+(S.reqs.some(r=>r.status!="rejected")?" 🔔"+S.reqs.filter(r=>r.status!="rejected").length:"")]]:[...(S.cid?[["mark","පැමිණීම"],["stu","සිසුන්"],["rep","සාරාංශ"],["sum","සිසු සාරාංශ"],["par","දෙමාපිය වාර්තා"],["reg","ලේඛනය"]]:[]),...(S.units.length?[["um","ඒකක"],["ul","ඒකක සිසුන්"],["ur","ඒකක සාරාංශ"]]:[])];
+const tabsFor=()=>S.role=="admin"?[["rep","සාරාංශ"],["sum","සිසු සාරාංශ"],["par","දෙමාපිය වාර්තා"],["reg","ලේඛනය"],["grd","ශ්‍රේණි නම්"],["ur","ඒකක සාරාංශ"],["usr","ගුරුවරු"+(S.reqs.some(r=>r.status!="rejected")?" 🔔"+S.reqs.filter(r=>r.status!="rejected").length:"")]]:[...(S.cid?[["mark","පැමිණීම"],["stu","සිසුන්"],["rep","සාරාංශ"],["sum","සිසු සාරාංශ"],["par","දෙමාපිය වාර්තා"],["reg","ලේඛනය"]]:[]),...(S.units.length?[["um","ඒකක"],["ul","ඒකක සිසුන්"],["ur","ඒකක සාරාංශ"]]:[])];
 const usel=()=>S.units.length>1?`<label>ඒකකය<select data-c="unit">${S.units.map(u=>`<option value="${u}" ${S.unit==u?"selected":""}>${uname(u)}</option>`).join("")}</select></label>`:`<h3 style="margin:0">${uname(S.unit)}</h3>`;
 const unitChk=(cls,sel,live)=>UNITS.map(([id,n])=>`<label class="chk"><input type="checkbox" class="${cls}" value="${id}" ${sel.includes(id)?"checked":""} ${live?'data-c="uu"':""}>${n}</label>`).join("");
 const SIG='<div class="sig"><div>සකස් කළේ</div><div>පන්ති/ඒකක භාර ගුරුවරයා</div><div>විදුහල්පති</div></div><div class="pf">Created By R.M.S.Chamalka</div>';
@@ -560,6 +560,30 @@ function vUsers(){return `${vReqs()}<div class="card"><h3>නව ගිණුම
  <label>පන්ති භාරය<select id="uk"><option value="">පන්තියක් නැත</option>${CLASSES.map(c=>`<option value="${c.id}">${c.name}</option>`).join("")}</select></label>
  <div style="margin-bottom:10px"><b style="font-size:14px">ඒකක භාරය</b><br>${unitChk("nu",[])}</div><button class="pri" data-a="adduser">ගිණුම සාදන්න</button></div>
  <div class="card"><h3>ගිණුම් (${S.users.length})</h3><p style="margin:0 0 8px;font-size:13px">එකම පන්තියට ගුරුවරුන් 2 දෙනෙකුට (හෝ වැඩි දෙනෙකුට) ඇතුළත් විය හැක — එකම පන්තිය දෙදෙනාටම තෝරන්න.</p><div class="row" style="flex-wrap:wrap;margin-bottom:8px"><button class="sec" data-a="ulcsv">ලැයිස්තුව CSV</button><button class="sec" data-a="ulmail">ඊමේල් පිටපත් කරන්න</button></div>${uSorted().map(u=>`<div class="urow" data-uid="${u.id}" style="border-bottom:1px solid var(--ln);padding:8px 0"><div class="row"><div style="flex:1">${esc(u.name||"")}${u.role=="admin"?' <span class="ok">(කාර්යාලය)</span>':""}<br><small>${esc(u.email)}</small></div><select data-c="uc" data-uid="${u.id}" style="width:auto"><option value="">පන්තියක් නැත</option>${CLASSES.map(c=>`<option value="${c.id}" ${u.classId==c.id?"selected":""}>${c.name}</option>`).join("")}</select>${u.id==S.u.uid?"":`<button class="sec" style="color:#c0392b;border-color:#c0392b;padding:6px 10px" data-a="deluser" data-id="${u.id}">මකන්න</button>`}</div><div style="margin-top:4px">${unitChk("uu",u.units||[],1)}</div></div>`).join("")||"ගිණුම් නැත"}</div>`}
+
+/* ---------- ශ්‍රේණි අනුව සිසුන්ගේ නම් ලැයිස්තු (කාර්යාලය) ---------- */
+Object.assign(S,{gs:"1",gm:"cls",gl:[],gerr:""});
+const gg=s=>s.gender=="M"?"පිරිමි":s.gender=="F"?"ගැහැණු":"-";
+const gcnt=l=>{const b=l.filter(x=>x.gender=="M").length,g=l.filter(x=>x.gender=="F").length;return{n:l.length,b,g,u:l.length-b-g}};
+const gsum=c=>"මුළු "+c.n+" (පිරිමි "+c.b+" · ගැහැණු "+c.g+(c.u?" · නොදන්නා "+c.u:"")+")";
+async function loadGrd(){const L=CLASSES.filter(c=>parseInt(c.id)==+S.gs);
+ try{const r=await Promise.all(L.map(c=>getDocs(query(collection(db,"students"),where("classId","==",c.id)))));
+  S.gl=L.map((c,i)=>({c,l:r[i].docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.order-b.order)}));S.gerr=""}
+ catch(e){console.error(e);S.gl=[];S.gerr=e.code||"error"}
+ render()}
+function gtables(){
+ if(S.gm=="all"){const A=S.gl.flatMap(({c,l})=>l.map(s=>({s,c}))).sort((a,b)=>a.s.name.localeCompare(b.s.name,"si"));
+  const rows=A.map((x,i)=>[i+1,x.s.name,x.c.name,gg(x.s)]);
+  if(rows.length)rows.push(["එකතුව",gsum(gcnt(A.map(x=>x.s)))]);
+  return[{title:"ශ්‍රේණිය "+S.gs+" — සියලු සිසුන් (නම් අනුපිළිවෙලින්)",head:["අංකය","නම","පන්තිය","ලිංගභේදය"],rows}]}
+ return S.gl.map(({c,l})=>{const rows=l.map((s,i)=>[i+1,s.name,gg(s)]);if(rows.length)rows.push(["එකතුව",gsum(gcnt(l))]);
+  return{title:"පන්තිය "+c.name+" ("+l.length+")",head:["අංකය","නම","ලිංගභේදය"],rows}})}
+function vGrd(){const t=gcnt(S.gl.flatMap(x=>x.l));
+ return `<div class="ph"><div class="top"><img src="${LOGO}" alt=""><div><h2>${SCHOOL}</h2><div class="sub">${SUB}</div></div></div><div class="ttl"><span>ශ්‍රේණිය ${S.gs} — සිසුන්ගේ නම් ලැයිස්තුව</span><span></span></div><div class="meta"><span></span><span>මුද්‍රණය: ${ymd(new Date())}</span></div></div>
+ <div class="card noprint"><label>ශ්‍රේණිය<select data-c="gs">${Array.from({length:13},(_,i)=>i+1).map(g=>`<option value="${g}" ${S.gs==g?"selected":""}>${g} ශ්‍රේණිය</option>`).join("")}</select></label>
+ <select data-c="gm" style="margin:8px 0"><option value="cls" ${S.gm=="cls"?"selected":""}>පන්ති අනුව වෙන වෙනම ලැයිස්තු</option><option value="all" ${S.gm=="all"?"selected":""}>ශ්‍රේණිය මුළුල්ලේ එකම ලැයිස්තුවක් (නම් අනුපිළිවෙලින්)</option></select>
+ <div class="row" style="flex-wrap:wrap"><button class="sec" data-a="pdf">PDF / මුද්‍රණය</button><button class="sec" data-a="xls">Excel</button><button class="sec" data-a="csv">CSV</button></div></div>
+ ${S.gerr?`<div class="card warn">සිසුන් ලබා ගත නොහැකි විය (${esc(S.gerr)}).</div>`:`<div class="tiles"><div><b>${t.n}</b>ශ්‍රේණියේ සිසුන්</div><div><b>${t.b}</b>පිරිමි</div><div><b>${t.g}</b>ගැහැණු</div></div>${t.u?`<p class="warn">ලිංගභේදය නොදන්නා සිසුන්: ${t.u}</p>`:""}${gtables().map(tbl).join("")}`}${SIG}`}
 
 /* ---------- ප්‍රස්ථාර සහ දෙමාපිය වාර්තා ---------- */
 Object.assign(S,{pf:new Date().getFullYear()+"-01-01",pt:ymd(new Date()),ps:"",pm:"one",psl:[],pall:[]});
@@ -714,7 +738,7 @@ function render(){
  const adm=S.role=="admin",tabs=tabsFor();
  let body;
  if(!tabs.length)body='<div class="card">ඔබගේ ගිණුමට පන්තියක් හෝ ඒකකයක් ලබා දී නැත. කාර්යාලය අමතන්න.</div>';
- else body={mark:vMark,stu:vStu,rep:vRep,sum:vSum,par:vPar,reg:vReg,usr:vUsers,um:vUm,ul:vUl,ur:vUr}[S.tab]();
+ else body={mark:vMark,grd:vGrd,stu:vStu,rep:vRep,sum:vSum,par:vPar,reg:vReg,usr:vUsers,um:vUm,ul:vUl,ur:vUr}[S.tab]();
  app.innerHTML=`<header><span title="${esc(S.u.email)}">${adm?"කාර්යාලය":[S.cid?"පන්තිය "+cname(S.cid):"",S.units.length?"ඒකක භාර":""].filter(Boolean).join(" · ")}</span><div class="row"><button class="lnk" data-a="qr">QR</button><button class="lnk" data-a="out">පිටවන්න</button></div></header>${BANNER}
  <nav>${tabs.map(([k,v])=>`<button class="${S.tab==k?"on":""}" data-a="tab" data-id="${k}">${v}</button>`).join("")}</nav><main>${body}</main>${FOOT(!adm&&(S.tab=="mark"||S.tab=="um")?90:16)}`}
 
@@ -734,14 +758,15 @@ async function showQR(){
  d.querySelector("#qd").onclick=()=>c.toBlob(b=>{const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download="attendance-app-qr.png";l.click()})}
 async function toXls(){toast("Excel සකසමින්...");await lib(XL);const wb=XLSX.utils.book_new();
  tables().forEach((t,i)=>{const nm=(t.title||"සාරාංශ").replace(/[\\\/?*\[\]:]/g,"").slice(0,26)+" "+(i+1);
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[SCHOOL+" - "+SUB],[(PL.find(x=>x[0]==S.p)||[])[1]+" "+S.rng[0]+(S.rng[0]!=S.rng[1]?" — "+S.rng[1]:"")],[],t.head,...t.rows]),nm)});
- XLSX.writeFile(wb,"attendance_"+S.p+"_"+S.rng[0]+".xlsx")}
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[SCHOOL+" - "+SUB],[S.tab=="grd"?"ශ්‍රේණිය "+S.gs+" — සිසුන්ගේ නම් ලැයිස්තුව":(PL.find(x=>x[0]==S.p)||[])[1]+" "+S.rng[0]+(S.rng[0]!=S.rng[1]?" — "+S.rng[1]:"")],[],t.head,...t.rows]),nm)});
+ XLSX.writeFile(wb,S.tab=="grd"?"grade_"+S.gs+"_students.xlsx":"attendance_"+S.p+"_"+S.rng[0]+".xlsx")}
 
 /* ---------- ක්‍රියා ---------- */
 async function go(t){S.tab=t;render();
  if(t=="rep")await loadRep();if(t=="usr")await loadUsers();
  if(t=="sum")await loadSum();
  if(t=="reg")await loadReg();
+ if(t=="grd")await loadGrd();
  if(t=="par")await loadPar();
  if(t=="mark"){await loadSt();await loadAtt();render()}
  if(t=="stu"){await loadSt();render()}
@@ -777,6 +802,8 @@ app.addEventListener("change",async e=>{const c=e.target.dataset.c;if(!c)return;
   else if(c=="unit"){S.unit=v;S.pl=[];await loadRoster();if(S.tab=="um")await loadUAtt();render()}
   else if(c=="pk"){S.pk=v;await loadPick();render()}
   else if(c=="uf"){S.uf=v;await loadUrep()}
+   else if(c=="gs"){S.gs=v;await loadGrd()}
+   else if(c=="gm"){S.gm=v;render()}
    else if(c=="sc"){S.sc=v;S.ss="";S.ps="";S.tab=="reg"?await loadReg():S.tab=="par"?await loadPar():await loadSum()}
    else if(c=="pf"||c=="pt"){if(!v)return;S[c]=v;render()}
    else if(c=="ps"||c=="pm"){S[c]=v;render()}
@@ -833,7 +860,7 @@ app.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(
  if(a=="udel"){await deleteDoc(doc(db,"unitStudents",S.unit+"_"+id));await loadRoster();return render()}
  if(a=="pq"){const t=new Date(),y=t.getFullYear(),m=t.getMonth();S.pf=id=="y"?y+"-01-01":id=="m"?ymd(new Date(y,m,1)):id=="3"?ymd(new Date(y,m-2,1)):(S.pall.map(x=>x.date).sort()[0]||S.pf);S.pt=ymd(t);return render()}
  if(a=="ppdf"){const o=document.title,sd=S.psl.find(x=>x.id==S.ps);document.title="දෙමාපිය_වාර්තා_"+(S.pm=="one"?(sd?sd.name:""):S.pm=="all"?"සියලු_සිසුන්":"පන්ති")+"_"+S.pf;window.print();document.title=o;return}
- if(a=="pdf"){const o=document.title;document.title="පැමිණීම_"+S.p+"_"+S.rng[0];window.print();document.title=o;return}
+ if(a=="pdf"){const o=document.title;document.title=S.tab=="grd"?"ශ්‍රේණිය_"+S.gs+"_සිසුන්":"පැමිණීම_"+S.p+"_"+S.rng[0];window.print();document.title=o;return}
  if(a=="xls")return toXls();
  if(a=="savehd"){if(S.role!="admin")return;const raw=$("#hdv").value.trim();
   if(raw===""){await deleteDoc(doc(db,"schoolDays",id));delete S.hd[id];toast("ඉවත් කළා")}
@@ -841,7 +868,7 @@ app.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(
   return render()}
  if(a=="qr")return showQR();
  if(a=="csv"){const out=tables().map(t=>[t.title||"",t.head,...t.rows].map(r=>[].concat(r).map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n")).join("\n\n");
-  const l=document.createElement("a");l.href=URL.createObjectURL(new Blob(["\ufeff"+out],{type:"text/csv"}));l.download="attendance_"+S.p+"_"+S.rng[0]+".csv";l.click();return}
+  const l=document.createElement("a");l.href=URL.createObjectURL(new Blob(["\ufeff"+out],{type:"text/csv"}));l.download=S.tab=="grd"?"grade_"+S.gs+"_students.csv":"attendance_"+S.p+"_"+S.rng[0]+".csv";l.click();return}
  if(a=="ulcsv"||a=="ulmail"){if(S.role!="admin")return;
   const L=uSorted();
   if(a=="ulmail"){const t=L.map(u=>u.email).filter(Boolean).join(", ");
